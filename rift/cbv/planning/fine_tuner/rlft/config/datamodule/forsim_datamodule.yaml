@@ -1,0 +1,20 @@
+type: rlft-rift
+train_batch_size: 256
+val_batch_size: 256
+shuffle: true
+num_workers: 0  # TODO 0 for no multiprocessing
+pin_memory: True
+persistent_workers: False
+train_ratio: 0.9
+
+gamma: 0.98
+
+# forward simulation paradigm
+fwd_sim:
+  name: 'closest_step_tracker'
+  reward_model: 'gigaflow'
+  virtual_time_step: 0.1
+  infer_interval: 5
+  rollout_horizon: 40
+  chunk_size: 500  # max batch size in pluto forward simulation (depend on your GPU memory)
+  others_rollout: 'step'

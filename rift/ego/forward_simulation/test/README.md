@@ -1,0 +1,1 @@
+python rift/ego/forward_simulation/test/test_forward_sim.py --snapshot data/rollout_data/test/rollout_worker_0_snapshot_18.pkl --scenario-index 0 --device cpu

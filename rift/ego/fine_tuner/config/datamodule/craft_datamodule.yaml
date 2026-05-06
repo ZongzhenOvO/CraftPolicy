@@ -1,0 +1,24 @@
+type: ego-craft
+train_batch_size: 24
+val_batch_size: 24
+shuffle: true
+num_workers: 0  # TODO 0 for no multiprocessing
+pin_memory: True
+persistent_workers: False
+
+mm_config_path: null
+decode_workers: 8
+feature_decoder_type: compressed_image  # compressed_image or minddrive_infer_feature
+
+corrective_gamma: 0.8
+
+# forward simulation paradigm
+fwd_sim:
+  name: 'trajectory_tracker'
+  reward_model: 'carl'
+  group_norm_type: 'standard'
+  virtual_time_step: 0.1
+  infer_interval: 5
+  rollout_horizon: 20
+  chunk_size: 500  # max batch size in pluto forward simulation (depend on your GPU memory)
+  others_rollout: 'decay'

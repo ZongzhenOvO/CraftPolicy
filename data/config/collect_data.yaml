@@ -1,0 +1,5 @@
+data_path: 'data/rollout_data'
+buffer_capacity: 4096
+
+ego_obs_type: 'ego_normal_obs'
+require_extra_data: False

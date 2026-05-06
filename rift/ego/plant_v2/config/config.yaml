@@ -1,0 +1,8 @@
+defaults:
+  - _self_
+  - model: PlanT
+
+
+pretrained_ckpt: rift/ego/model_ckpt/PlanT_medium/checkpoints/PlanTV2_pretrain.ckpt
+lrDecay_epoch: 29
+gpus: 2

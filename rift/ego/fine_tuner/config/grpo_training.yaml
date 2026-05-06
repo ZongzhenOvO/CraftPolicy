@@ -1,0 +1,23 @@
+hydra:
+  run:
+    dir: ${output_dir}
+  output_subdir: ${output_dir}/code/hydra           # Store hydra's config breakdown here for debugging
+
+defaults:
+  - _self_
+  # Lightning
+  - lightning: custom_lightning
+  # Datamodule
+  - datamodule: grpo_datamodule
+  # Trainer
+  - custom_trainer: grpo_trainer
+
+
+# wandb settings
+wandb:
+  dir: ${output_dir}
+  mode: offline
+  project: PlanSynth
+  group: 'train_ego-${name}'
+  log_model: false
+  resume: false

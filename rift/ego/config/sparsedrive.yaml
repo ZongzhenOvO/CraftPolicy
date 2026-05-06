@@ -1,0 +1,151 @@
+policy_name: 'sparsedrive'
+policy_type: 'e2e'
+model_type: 'ego'
+results_folder_path: ''
+obs_type: 'ego_e2e_obs'
+ego_obs_dim: None
+ego_action_dim: 3
+
+save_freq: 10
+buffer_capacity: 512
+
+temperature: &temp 0.8
+batch_size: 24
+
+data_keys:
+ - ego_action
+ - ego_obs
+ - ego_next_obs
+ - ego_reward
+ - ego_terminated
+ - ego_done
+
+config_path: 'rift/ego/b2d/adzoo/sparsedrive/configs/sparsedrive_small_b2d_stage2.py'
+ckpt_path: 'rift/ego/b2d/ckpt/sparsedrive/sparsedrive_small_b2d_stage2.pth' # for pretraining
+model_path: 'rift/ego/model_ckpt/sparsedrive'  # for saving the fine-tuned model
+
+fine_tuner:
+  ppo:
+    ft_config_path: 'config'
+    ft_config_name: 'ppo_training.yaml'
+    real_reward_model: 'carl' # carl or gigaflow or sparse or corrective or none
+    sim_reward_model: 'none'
+    hidden_dim: [256, 256]
+    state_dim: 1024
+    action_dim: 3
+    use_kl_term: True
+    trainable_layers:
+    - "actor.head.motion_plan_head::plan_cls_branch"
+    - "critic::"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.fine_tuning: True
+      model.head.det_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.map_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.use_critic_feature: True  # form critic feature for ppo training
+      model.head.motion_plan_head.planning_decoder.use_rescore: False  # close the rescore head during fine-tuning
+      model.head.motion_plan_head.planning_decoder.temperature: *temp  # temperature for action sampling during training
+    feature_decoder_type: compressed_image
+
+  soft_align:
+    ft_config_path: 'config'
+    ft_config_name: 'soft_align_training.yaml'
+    real_reward_model: 'none' # carl or gigaflow or sparse or corrective or none
+    sim_reward_model: 'carl'
+    use_kl_term: True
+    trainable_layers:
+    - "actor.head.motion_plan_head::plan_cls_branch"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.fine_tuning: True
+      model.head.det_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.map_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.planning_decoder.use_rescore: False  # close the rescore head during fine-tuning
+      model.head.motion_plan_head.planning_decoder.temperature: *temp  # temperature for action sampling during training
+    feature_decoder_type: compressed_image
+
+  reinforce_plus:
+    ft_config_path: 'config'
+    ft_config_name: 'reinforce_plus_training.yaml'
+    real_reward_model: 'carl' # carl or gigaflow or sparse or corrective or none
+    sim_reward_model: 'none'
+    use_kl_term: True
+    trainable_layers:
+    - "actor.head.motion_plan_head::plan_cls_branch"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.fine_tuning: True
+      model.head.det_head.temporal_reset: True
+      model.head.map_head.temporal_reset: True
+      model.head.motion_plan_head.temporal_reset: True
+      model.head.motion_plan_head.planning_decoder.use_rescore: False
+      model.head.motion_plan_head.planning_decoder.temperature: *temp  # temperature for action sampling during training
+    feature_decoder_type: compressed_image
+  
+  craft:
+    ft_config_path: 'config'
+    ft_config_name: 'craft_training.yaml'
+    real_reward_model: 'corrective' # carl or gigaflow or sparse or corrective or none
+    sim_reward_model: 'carl'
+    use_kl_term: True
+    trainable_layers:
+    - "actor.head.motion_plan_head::plan_cls_branch"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.fine_tuning: True
+      model.head.det_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.map_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.planning_decoder.use_rescore: False  # close the rescore head during fine-tuning
+      model.head.motion_plan_head.planning_decoder.temperature: *temp  # temperature for action sampling during training
+    feature_decoder_type: compressed_image
+
+  rift:
+    ft_config_path: 'config'
+    ft_config_name: 'rift_training.yaml'
+    real_reward_model: 'none' # carl or gigaflow or sparse or corrective or none
+    sim_reward_model: 'carl'
+    use_kl_term: True
+    trainable_layers:
+    - "actor.head.motion_plan_head::plan_cls_branch"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.fine_tuning: True
+      model.head.det_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.map_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.planning_decoder.use_rescore: False  # close the rescore head during fine-tuning
+      model.head.motion_plan_head.planning_decoder.temperature: *temp  # temperature for action sampling during training
+    feature_decoder_type: compressed_image
+
+  grpo:
+    ft_config_path: 'config'
+    ft_config_name: 'grpo_training.yaml'
+    real_reward_model: 'none' # carl or gigaflow or sparse or corrective or none
+    sim_reward_model: 'carl'
+    use_kl_term: True
+    trainable_layers:
+    - "actor.head.motion_plan_head::plan_cls_branch"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.fine_tuning: True
+      model.head.det_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.map_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.temporal_reset: True  # close the temporal during fine-tuning
+      model.head.motion_plan_head.planning_decoder.use_rescore: False  # close the rescore head during fine-tuning
+      model.head.motion_plan_head.planning_decoder.temperature: *temp  # temperature for action sampling during training
+    feature_decoder_type: compressed_image
