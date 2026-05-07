@@ -4,7 +4,7 @@
   <p><b>A closed-loop post-training framework for autonomous driving policies.</b></p>
   <p>
     <a href="https://currychen77.github.io/CRAFT">Project Page</a> ·
-    <a href="">arXiv</a>
+    <a href="https://arxiv.org/abs/2605.04470">arXiv</a>
   </p>
 </div>
 <div align="center">
@@ -32,7 +32,7 @@ If you find this repository useful, please consider giving it a star.
 
 ## :sparkles: News
 
-- **`2026-xx-xx`** Our paper is available on [arXiv]()📄!
+- **`2026-05-07`** Our paper is available on [arXiv](https://arxiv.org/abs/2605.04470)📄!
 - **`2026-05-06`** Explore our project page, now live [here](https://currychen77.github.io/CRAFT)🔗!
 
 ## :calendar: TODO List
@@ -236,7 +236,15 @@ python tools/plot/plot_train_stability.py
 If you find our paper useful, please kindly cite us via:
 
 ```
-
+@misc{chen2026craft,
+      title={CRAFT: Counterfactual-to-Interactive Reinforcement Fine-Tuning for Driving Policies}, 
+      author={Keyu Chen and Nanfei Ye and Yida Wang and Wenchao Sun and Danqi Zhao and Hao Cheng and Sifa Zheng},
+      year={2026},
+      eprint={2605.04470},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2605.04470}, 
+}
 ```
 
 ## :heart: Acknowledgements
