@@ -26,12 +26,13 @@
   <img src="./assets/intro.png" alt="CRAFT overview" width="100%">
 </div>
 
-:dizzy:​ *CRAFT improves driving policies by combining dense counterfactual proxy supervision with residual correction from true closed-loop interaction.*
+:dizzy: *CRAFT improves driving policies by combining dense counterfactual proxy supervision with residual correction from true closed-loop interaction.*
 
 If you find this repository useful, please consider giving it a star.
 
 ## :sparkles: News
 
+- **`2026-09-25`** CRAFT **was accepted at NeurIPS 2026**!
 - **`2026-05-07`** Our paper is available on [arXiv](https://arxiv.org/abs/2605.04470)📄!
 - **`2026-05-06`** Explore our project page, now live [here](https://currychen77.github.io/CRAFT)🔗!
 
