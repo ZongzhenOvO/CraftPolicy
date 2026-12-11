@@ -2,6 +2,8 @@
 
 本归档记录 `vad_b2d_base.pth` 的预训练基线及 PPO、CRAFT、GRPO 后训练实验。[实验清单](manifest.json)关联每次评估的 checkpoint、训练与评估 seed、配置、分片、逐路线结果和 SHA-256。
 
+从头运行实验请使用 [VAD B2D 复现教程](../../docs/vad_b2d_reproduction.md)。
+
 ## 历史结果
 
 评估使用 CraftPolicy 的 Bench2Drive*、CARLA 0.9.16、10 Hz 和 `scenario` 交通配置。每次评估覆盖 220 条唯一路线，每条路线运行一次。DS 为平均 Driving Score，SR 为无违规成功率，RC 为平均路线完成率，IP 为平均违规惩罚因子。
