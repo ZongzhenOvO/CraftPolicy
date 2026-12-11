@@ -1,0 +1,678 @@
+{
+  "schema_version": 1,
+  "release_tag": "vad-b2d-v0.1.0",
+  "rollback_tag": "vad-b2d-pre-release-v0.1.0",
+  "upstream_base_commit": "2ff9ab6c80440fced61d85e0b0fde8cac33c20d0",
+  "published_code_commit": "f59d6d6af5020250cb0710b3d6074f6b2bc594a7",
+  "historical_run_code_commit": null,
+  "historical_exact_shell_commands": null,
+  "protocol": {
+    "name": "CraftPolicy Bench2Drive*",
+    "carla_version": "0.9.16",
+    "frame_rate_hz": 10,
+    "traffic_config": "scenario",
+    "route_file": "rift/scenario/route/bench2drive220.xml",
+    "route_sha256": "eb556d4e8fd95436144b0749721796c192deca9fd6acd555f7cd4ef65b8f5836",
+    "routes_per_run": 220,
+    "repetitions": 1
+  },
+  "checkpoints": {
+    "pretrained": {
+      "filename": "vad_b2d_base.pth",
+      "path": "rift/ego/b2d/ckpt/vad/vad_b2d_base.pth",
+      "sha256": "0f2d48b5c6cdb06d0dffb21612791fe740f3f5c7273b3b5e78e1f19e4a527eab",
+      "bytes": 699792372,
+      "train_seed": null,
+      "iteration": null,
+      "download_url": "https://huggingface.co/rethinklab/Bench2DriveZoo/resolve/15ab28ddc1b227efc38cfd2ed2386ae1f9baf92e/vad_b2d_base.pth"
+    },
+    "ppo-iter2": {
+      "filename": "iteration=2-epoch=3-train_loss=16.766.ckpt",
+      "path": "rift/ego/model_ckpt/vad/bench2drive220x1-ppo_finetuner-scenario-seed0/iteration=2-epoch=3-train_loss=16.766.ckpt",
+      "sha256": "a640cc42e4530f1f320e29a1a4ad304d801362d0a5a55a9326b4c0d59fa6ab6b",
+      "bytes": 469235711,
+      "train_seed": 0,
+      "iteration": 2,
+      "download_url": null
+    },
+    "craft-iter2": {
+      "filename": "iteration=2-epoch=3-train_loss=0.055.ckpt",
+      "path": "rift/ego/model_ckpt/vad/bench2drive220x1-craft_finetuner-scenario-seed0/iteration=2-epoch=3-train_loss=0.055.ckpt",
+      "sha256": "00973c7c5952d5b4adf0b0aa7e946ce4a0f52ae31c12715bf7077bf0c7efe799",
+      "bytes": 468438409,
+      "train_seed": 0,
+      "iteration": 2,
+      "download_url": null
+    },
+    "grpo-iter1": {
+      "filename": "iteration=1-epoch=3-train_loss=-0.003.ckpt",
+      "path": "rift/ego/model_ckpt/vad/bench2drive220x1-grpo_finetuner-scenario-seed0/iteration=1-epoch=3-train_loss=-0.003.ckpt",
+      "sha256": "f4b908befb644a71b68c3921688d5f2ab1781ef8e49ebd6875adc077093300ee",
+      "bytes": 468437897,
+      "train_seed": 0,
+      "iteration": 1,
+      "download_url": null
+    },
+    "grpo-iter2": {
+      "filename": "iteration=2-epoch=3-train_loss=-0.002.ckpt",
+      "path": "rift/ego/model_ckpt/vad/bench2drive220x1-grpo_finetuner-scenario-seed0/iteration=2-epoch=3-train_loss=-0.002.ckpt",
+      "sha256": "e5ebf04e70f586261121e3ecd0da3f96bfb4b33035c65a180c131d8a5bbf4ef7",
+      "bytes": 468437897,
+      "train_seed": 0,
+      "iteration": 2,
+      "download_url": null
+    }
+  },
+  "training_config_snapshots": {
+    "ppo": {
+      "iteration_1": "training/ppo/iter1.yaml",
+      "iteration_2": "training/ppo/iter2.yaml"
+    },
+    "craft": {
+      "iteration_1": "training/craft/iter1.yaml",
+      "iteration_2": "training/craft/iter2.yaml"
+    },
+    "grpo": {
+      "iteration_1": "training/grpo/iter1.yaml",
+      "iteration_2": "training/grpo/iter2.yaml"
+    }
+  },
+  "runs": {
+    "pretrained-eval-seed0": {
+      "status": "historical_pretrained_baseline",
+      "checkpoint": "pretrained",
+      "eval_seed": 0,
+      "source_path": "log/eval/vad-scenario-seed0/bench2drive220x1-vad-pre-trained/simulation_results.json",
+      "result_path": "runs/pretrained-eval-seed0/simulation_results.json",
+      "result_sha256": "d2f5a055da7f9773faccd88c323e628dcf884ed067f32720ffea5e1183fe3c3e",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 55,
+          "route_file": "runs/pretrained-eval-seed0/routes/bench2drive220_0.xml",
+          "route_sha256": "fbc952f3b9b06ca08321b5fb9502a8b3eb675292a4ff1c0ee725f71d1d1d6701",
+          "config_file": "runs/pretrained-eval-seed0/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 55,
+          "route_file": "runs/pretrained-eval-seed0/routes/bench2drive220_1.xml",
+          "route_sha256": "8c7ae61220d4cc2413ecc3134764e204bff7061b08d5cdba39c392e484421339",
+          "config_file": "runs/pretrained-eval-seed0/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 55,
+          "route_file": "runs/pretrained-eval-seed0/routes/bench2drive220_2.xml",
+          "route_sha256": "9c797df3560c19807cf6ad273ebf2e1d925acab7ca3dfa9495b8586f947084ab",
+          "config_file": "runs/pretrained-eval-seed0/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 55,
+          "route_file": "runs/pretrained-eval-seed0/routes/bench2drive220_3.xml",
+          "route_sha256": "74248f5fbe5407792b9c31dce033231698e86b14a4d2db329a2d7b878e0daf04",
+          "config_file": "runs/pretrained-eval-seed0/worker_3.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded pretrained weights from vad_b2d_base.pth": 4
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 43.763878263636364,
+        "route_completion_percent": 55.31963636363636,
+        "infraction_penalty": 0.7656093454545454,
+        "clean_success_count": 29,
+        "success_rate_percent": 13.181818181818182
+      }
+    },
+    "ppo-iter2-eval-seed0": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "ppo-iter2",
+      "eval_seed": 0,
+      "source_path": "log/eval/vad-scenario-seed0/bench2drive220x1-ppo_finetuner/simulation_results.json",
+      "result_path": "runs/ppo-iter2-eval-seed0/simulation_results.json",
+      "result_sha256": "1b52f2d9546cee009a818e15e703e3709abd474311c91230df42d073deb9068d",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 28,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_0.xml",
+          "route_sha256": "129fbb7af9681443b13052a3bee374432de751f6e5ce58c63fd4f18ae27dcff2",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 28,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_1.xml",
+          "route_sha256": "73aac19809eacfa9ea6eec468d2b9022743b430c1e7f04d4ac484bcdbb386bae",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 28,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_2.xml",
+          "route_sha256": "61f0cacb240dac25bd49777fe48d4a50e17dc3abc76f6d599429b8277d5375c9",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 28,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_3.xml",
+          "route_sha256": "b7bff44a1cadde247694512b8d5676d28889525420b6572fee4870db5cd251d3",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 27,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_4.xml",
+          "route_sha256": "e0f2824bdfc74e539c712f7f90de8f07c580f71519a497ab0c254ca7909511bb",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 27,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_5.xml",
+          "route_sha256": "7cc5f5a0126fea1a87a1be0ebbae993f742de56da32a9cdecb1a5edf3eee3ca0",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_5.yaml"
+        },
+        {
+          "worker_id": 6,
+          "routes": 27,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_6.xml",
+          "route_sha256": "639b52468e00684f45df7ad19357641603f379831911f0a05e0885f260b29d61",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_6.yaml"
+        },
+        {
+          "worker_id": 7,
+          "routes": 27,
+          "route_file": "runs/ppo-iter2-eval-seed0/routes/bench2drive220_7.xml",
+          "route_sha256": "01ada28b2c0796d584651fb8f1d0863860dbe7adf904092e8d2be34c59436801",
+          "config_file": "runs/ppo-iter2-eval-seed0/worker_7.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=16.766.ckpt (missing=0, unexpected=2)": 8
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 43.54852095454545,
+        "route_completion_percent": 54.195,
+        "infraction_penalty": 0.77691245,
+        "clean_success_count": 30,
+        "success_rate_percent": 13.636363636363637
+      }
+    },
+    "craft-iter2-eval-seed0": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "craft-iter2",
+      "eval_seed": 0,
+      "source_path": "log/eval/vad-scenario-seed0/bench2drive220x1-craft_finetuner/simulation_results.json",
+      "result_path": "runs/craft-iter2-eval-seed0/simulation_results.json",
+      "result_sha256": "59f8281233c84ed557f7e8533dedf37014f59253853861ce5d73a103e8a9431c",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_0.xml",
+          "route_sha256": "129fbb7af9681443b13052a3bee374432de751f6e5ce58c63fd4f18ae27dcff2",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_1.xml",
+          "route_sha256": "73aac19809eacfa9ea6eec468d2b9022743b430c1e7f04d4ac484bcdbb386bae",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_2.xml",
+          "route_sha256": "61f0cacb240dac25bd49777fe48d4a50e17dc3abc76f6d599429b8277d5375c9",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_3.xml",
+          "route_sha256": "b7bff44a1cadde247694512b8d5676d28889525420b6572fee4870db5cd251d3",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_4.xml",
+          "route_sha256": "e0f2824bdfc74e539c712f7f90de8f07c580f71519a497ab0c254ca7909511bb",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_5.xml",
+          "route_sha256": "7cc5f5a0126fea1a87a1be0ebbae993f742de56da32a9cdecb1a5edf3eee3ca0",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_5.yaml"
+        },
+        {
+          "worker_id": 6,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_6.xml",
+          "route_sha256": "639b52468e00684f45df7ad19357641603f379831911f0a05e0885f260b29d61",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_6.yaml"
+        },
+        {
+          "worker_id": 7,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed0/routes/bench2drive220_7.xml",
+          "route_sha256": "01ada28b2c0796d584651fb8f1d0863860dbe7adf904092e8d2be34c59436801",
+          "config_file": "runs/craft-iter2-eval-seed0/worker_7.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=0.055.ckpt (missing=0, unexpected=2)": 8
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 45.19454257272727,
+        "route_completion_percent": 56.23518181818182,
+        "infraction_penalty": 0.7739611954545454,
+        "clean_success_count": 34,
+        "success_rate_percent": 15.454545454545455
+      }
+    },
+    "craft-iter2-eval-seed1": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "craft-iter2",
+      "eval_seed": 1,
+      "source_path": "log/eval/vad-scenario-seed1/bench2drive220x1-craft_finetuner/simulation_results.json",
+      "result_path": "runs/craft-iter2-eval-seed1/simulation_results.json",
+      "result_sha256": "f0424995bc9495711a8c9343ee5b27f86b2ea9ae3b213bfc89cb861e3a4b2141",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_0.xml",
+          "route_sha256": "129fbb7af9681443b13052a3bee374432de751f6e5ce58c63fd4f18ae27dcff2",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_1.xml",
+          "route_sha256": "73aac19809eacfa9ea6eec468d2b9022743b430c1e7f04d4ac484bcdbb386bae",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_2.xml",
+          "route_sha256": "61f0cacb240dac25bd49777fe48d4a50e17dc3abc76f6d599429b8277d5375c9",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_3.xml",
+          "route_sha256": "b7bff44a1cadde247694512b8d5676d28889525420b6572fee4870db5cd251d3",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_4.xml",
+          "route_sha256": "e0f2824bdfc74e539c712f7f90de8f07c580f71519a497ab0c254ca7909511bb",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_5.xml",
+          "route_sha256": "7cc5f5a0126fea1a87a1be0ebbae993f742de56da32a9cdecb1a5edf3eee3ca0",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_5.yaml"
+        },
+        {
+          "worker_id": 6,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_6.xml",
+          "route_sha256": "639b52468e00684f45df7ad19357641603f379831911f0a05e0885f260b29d61",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_6.yaml"
+        },
+        {
+          "worker_id": 7,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed1/routes/bench2drive220_7.xml",
+          "route_sha256": "01ada28b2c0796d584651fb8f1d0863860dbe7adf904092e8d2be34c59436801",
+          "config_file": "runs/craft-iter2-eval-seed1/worker_7.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=0.055.ckpt (missing=0, unexpected=2)": 8
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 44.44226939090909,
+        "route_completion_percent": 55.75445454545454,
+        "infraction_penalty": 0.7703632045454545,
+        "clean_success_count": 35,
+        "success_rate_percent": 15.909090909090908
+      }
+    },
+    "craft-iter2-eval-seed2": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "craft-iter2",
+      "eval_seed": 2,
+      "source_path": "log/eval/vad-scenario-seed2/bench2drive220x1-craft_finetuner/simulation_results.json",
+      "result_path": "runs/craft-iter2-eval-seed2/simulation_results.json",
+      "result_sha256": "e72703a25a2bf2b29716d5411d009bba991d037ebb65d7fcf80858ee337206c4",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_0.xml",
+          "route_sha256": "129fbb7af9681443b13052a3bee374432de751f6e5ce58c63fd4f18ae27dcff2",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_1.xml",
+          "route_sha256": "73aac19809eacfa9ea6eec468d2b9022743b430c1e7f04d4ac484bcdbb386bae",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_2.xml",
+          "route_sha256": "61f0cacb240dac25bd49777fe48d4a50e17dc3abc76f6d599429b8277d5375c9",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 28,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_3.xml",
+          "route_sha256": "b7bff44a1cadde247694512b8d5676d28889525420b6572fee4870db5cd251d3",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_4.xml",
+          "route_sha256": "e0f2824bdfc74e539c712f7f90de8f07c580f71519a497ab0c254ca7909511bb",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_5.xml",
+          "route_sha256": "7cc5f5a0126fea1a87a1be0ebbae993f742de56da32a9cdecb1a5edf3eee3ca0",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_5.yaml"
+        },
+        {
+          "worker_id": 6,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_6.xml",
+          "route_sha256": "639b52468e00684f45df7ad19357641603f379831911f0a05e0885f260b29d61",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_6.yaml"
+        },
+        {
+          "worker_id": 7,
+          "routes": 27,
+          "route_file": "runs/craft-iter2-eval-seed2/routes/bench2drive220_7.xml",
+          "route_sha256": "01ada28b2c0796d584651fb8f1d0863860dbe7adf904092e8d2be34c59436801",
+          "config_file": "runs/craft-iter2-eval-seed2/worker_7.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=0.055.ckpt (missing=0, unexpected=2)": 8
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 44.65392322727273,
+        "route_completion_percent": 55.58827272727273,
+        "infraction_penalty": 0.7734815272727272,
+        "clean_success_count": 34,
+        "success_rate_percent": 15.454545454545455
+      }
+    },
+    "grpo-iter1-eval-seed0": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "grpo-iter1",
+      "eval_seed": 0,
+      "source_path": "log/eval/vad-scenario-seed0/bench2drive220x1-train_bench2drive220_grpo_iter1x1-grpo_finetuner/simulation_results.json",
+      "result_path": "runs/grpo-iter1-eval-seed0/simulation_results.json",
+      "result_sha256": "42093727a7f33fcf0e0e0577061b5b1e986e9e0e1558f3a15d15e5be692e5ddd",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 37,
+          "route_file": "runs/grpo-iter1-eval-seed0/routes/bench2drive220_0.xml",
+          "route_sha256": "f92f4eff307d00b424a26699f3a1e5a02bdfdba54fd269ee346c6fc9f1e8307c",
+          "config_file": "runs/grpo-iter1-eval-seed0/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 37,
+          "route_file": "runs/grpo-iter1-eval-seed0/routes/bench2drive220_1.xml",
+          "route_sha256": "79e6727f1189963b753e1895b3c9c64046294bf8fd2ddb007573efa8e103274f",
+          "config_file": "runs/grpo-iter1-eval-seed0/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 37,
+          "route_file": "runs/grpo-iter1-eval-seed0/routes/bench2drive220_2.xml",
+          "route_sha256": "17d6bc382b67008ebbcde5b243697562d0b7305ce2b084de2aac8c7fbae4097f",
+          "config_file": "runs/grpo-iter1-eval-seed0/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 37,
+          "route_file": "runs/grpo-iter1-eval-seed0/routes/bench2drive220_3.xml",
+          "route_sha256": "27ccc80166aa62a6e127ba404847eb5ad7f613ea8f58b8c0523a05985ce15966",
+          "config_file": "runs/grpo-iter1-eval-seed0/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 36,
+          "route_file": "runs/grpo-iter1-eval-seed0/routes/bench2drive220_4.xml",
+          "route_sha256": "88974dbf1204268c49683ce46ce20cb90233eb6f4c972eb2c00bed2430efc668",
+          "config_file": "runs/grpo-iter1-eval-seed0/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 36,
+          "route_file": "runs/grpo-iter1-eval-seed0/routes/bench2drive220_5.xml",
+          "route_sha256": "b3e4ff9d7866470783298542807a83111582a75d6f1e1545ae6d053843a0da25",
+          "config_file": "runs/grpo-iter1-eval-seed0/worker_5.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=1-epoch=3-train_loss=-0.003.ckpt (missing=0, unexpected=2)": 6
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 45.402724195454546,
+        "route_completion_percent": 56.13572727272727,
+        "infraction_penalty": 0.7799343681818182,
+        "clean_success_count": 37,
+        "success_rate_percent": 16.818181818181817
+      }
+    },
+    "grpo-iter2-eval-seed0": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "grpo-iter2",
+      "eval_seed": 0,
+      "source_path": "log/eval/vad-scenario-seed0/bench2drive220x1-grpo_finetuner/simulation_results.json",
+      "result_path": "runs/grpo-iter2-eval-seed0/simulation_results.json",
+      "result_sha256": "4f38c338b330874b184cec932eb481a9a06b68ab88df63a55c375014e72cb18c",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 55,
+          "route_file": "runs/grpo-iter2-eval-seed0/routes/bench2drive220_0.xml",
+          "route_sha256": "fbc952f3b9b06ca08321b5fb9502a8b3eb675292a4ff1c0ee725f71d1d1d6701",
+          "config_file": "runs/grpo-iter2-eval-seed0/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 55,
+          "route_file": "runs/grpo-iter2-eval-seed0/routes/bench2drive220_1.xml",
+          "route_sha256": "8c7ae61220d4cc2413ecc3134764e204bff7061b08d5cdba39c392e484421339",
+          "config_file": "runs/grpo-iter2-eval-seed0/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 55,
+          "route_file": "runs/grpo-iter2-eval-seed0/routes/bench2drive220_2.xml",
+          "route_sha256": "9c797df3560c19807cf6ad273ebf2e1d925acab7ca3dfa9495b8586f947084ab",
+          "config_file": "runs/grpo-iter2-eval-seed0/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 55,
+          "route_file": "runs/grpo-iter2-eval-seed0/routes/bench2drive220_3.xml",
+          "route_sha256": "74248f5fbe5407792b9c31dce033231698e86b14a4d2db329a2d7b878e0daf04",
+          "config_file": "runs/grpo-iter2-eval-seed0/worker_3.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=-0.002.ckpt (missing=0, unexpected=2)": 4
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 46.52233827727273,
+        "route_completion_percent": 57.25831818181818,
+        "infraction_penalty": 0.7842767590909091,
+        "clean_success_count": 38,
+        "success_rate_percent": 17.272727272727273
+      }
+    },
+    "grpo-iter2-eval-seed1": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "grpo-iter2",
+      "eval_seed": 1,
+      "source_path": "log/eval/vad-scenario-seed1/bench2drive220x1-grpo_finetuner/simulation_results.json",
+      "result_path": "runs/grpo-iter2-eval-seed1/simulation_results.json",
+      "result_sha256": "feadbc640e5a969fe07eeaf89240806cf165211ca9861579c04da97532716e9b",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed1/routes/bench2drive220_0.xml",
+          "route_sha256": "f92f4eff307d00b424a26699f3a1e5a02bdfdba54fd269ee346c6fc9f1e8307c",
+          "config_file": "runs/grpo-iter2-eval-seed1/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed1/routes/bench2drive220_1.xml",
+          "route_sha256": "79e6727f1189963b753e1895b3c9c64046294bf8fd2ddb007573efa8e103274f",
+          "config_file": "runs/grpo-iter2-eval-seed1/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed1/routes/bench2drive220_2.xml",
+          "route_sha256": "17d6bc382b67008ebbcde5b243697562d0b7305ce2b084de2aac8c7fbae4097f",
+          "config_file": "runs/grpo-iter2-eval-seed1/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed1/routes/bench2drive220_3.xml",
+          "route_sha256": "27ccc80166aa62a6e127ba404847eb5ad7f613ea8f58b8c0523a05985ce15966",
+          "config_file": "runs/grpo-iter2-eval-seed1/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 36,
+          "route_file": "runs/grpo-iter2-eval-seed1/routes/bench2drive220_4.xml",
+          "route_sha256": "88974dbf1204268c49683ce46ce20cb90233eb6f4c972eb2c00bed2430efc668",
+          "config_file": "runs/grpo-iter2-eval-seed1/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 36,
+          "route_file": "runs/grpo-iter2-eval-seed1/routes/bench2drive220_5.xml",
+          "route_sha256": "b3e4ff9d7866470783298542807a83111582a75d6f1e1545ae6d053843a0da25",
+          "config_file": "runs/grpo-iter2-eval-seed1/worker_5.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=-0.002.ckpt (missing=0, unexpected=2)": 6
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 43.09808944545455,
+        "route_completion_percent": 54.87436363636364,
+        "infraction_penalty": 0.7669066909090909,
+        "clean_success_count": 29,
+        "success_rate_percent": 13.181818181818182
+      }
+    },
+    "grpo-iter2-eval-seed2": {
+      "status": "historical_posttrain_eval",
+      "checkpoint": "grpo-iter2",
+      "eval_seed": 2,
+      "source_path": "log/eval/vad-scenario-seed2/bench2drive220x1-grpo_finetuner/simulation_results.json",
+      "result_path": "runs/grpo-iter2-eval-seed2/simulation_results.json",
+      "result_sha256": "eb4aa6a154df386afcf604b979e0918a0fef080d8aff7e4a7467b4231a26827d",
+      "shards": [
+        {
+          "worker_id": 0,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed2/routes/bench2drive220_0.xml",
+          "route_sha256": "f92f4eff307d00b424a26699f3a1e5a02bdfdba54fd269ee346c6fc9f1e8307c",
+          "config_file": "runs/grpo-iter2-eval-seed2/worker_0.yaml"
+        },
+        {
+          "worker_id": 1,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed2/routes/bench2drive220_1.xml",
+          "route_sha256": "79e6727f1189963b753e1895b3c9c64046294bf8fd2ddb007573efa8e103274f",
+          "config_file": "runs/grpo-iter2-eval-seed2/worker_1.yaml"
+        },
+        {
+          "worker_id": 2,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed2/routes/bench2drive220_2.xml",
+          "route_sha256": "17d6bc382b67008ebbcde5b243697562d0b7305ce2b084de2aac8c7fbae4097f",
+          "config_file": "runs/grpo-iter2-eval-seed2/worker_2.yaml"
+        },
+        {
+          "worker_id": 3,
+          "routes": 37,
+          "route_file": "runs/grpo-iter2-eval-seed2/routes/bench2drive220_3.xml",
+          "route_sha256": "27ccc80166aa62a6e127ba404847eb5ad7f613ea8f58b8c0523a05985ce15966",
+          "config_file": "runs/grpo-iter2-eval-seed2/worker_3.yaml"
+        },
+        {
+          "worker_id": 4,
+          "routes": 36,
+          "route_file": "runs/grpo-iter2-eval-seed2/routes/bench2drive220_4.xml",
+          "route_sha256": "88974dbf1204268c49683ce46ce20cb90233eb6f4c972eb2c00bed2430efc668",
+          "config_file": "runs/grpo-iter2-eval-seed2/worker_4.yaml"
+        },
+        {
+          "worker_id": 5,
+          "routes": 36,
+          "route_file": "runs/grpo-iter2-eval-seed2/routes/bench2drive220_5.xml",
+          "route_sha256": "b3e4ff9d7866470783298542807a83111582a75d6f1e1545ae6d053843a0da25",
+          "config_file": "runs/grpo-iter2-eval-seed2/worker_5.yaml"
+        }
+      ],
+      "worker_checkpoint_load_lines": {
+        "Loaded actor weights from iteration=2-epoch=3-train_loss=-0.002.ckpt (missing=0, unexpected=2)": 6
+      },
+      "metrics": {
+        "route_count": 220,
+        "driving_score": 42.91203456363636,
+        "route_completion_percent": 54.45554545454546,
+        "infraction_penalty": 0.7599739318181818,
+        "clean_success_count": 33,
+        "success_rate_percent": 15.0
+      }
+    }
+  },
+  "pre_release_main_commit": "2eed26a6284ff78483c5832366ccc7d454fbbf9b"
+}

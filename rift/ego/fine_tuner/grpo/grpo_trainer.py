@@ -71,6 +71,25 @@ class LightningTrainer(L.LightningModule):
             if any(name.startswith(pfx) and (not sub or sub in name) for pfx, sub in patterns):
                 param.requires_grad = True
 
+    def on_train_start(self) -> None:
+        """Freeze the pretrained backbone's BatchNorm running statistics.
+
+        Lightning's ``convert_sync_batchnorm`` (DDP + ``sync_batchnorm=True``)
+        runs during ``Trainer.setup``, *after* this module is built, and replaces
+        the BatchNorm layers with fresh ``SyncBatchNorm`` modules in train mode.
+        Setting them back to eval here (a hook that fires after setup) prevents
+        the frozen backbone's running_mean/var from drifting during training.
+        """
+        from torch.nn.modules.batchnorm import _BatchNorm
+        targets = [self.model.actor]
+        pretrained = getattr(self.model, "pretrained_actor", None)
+        if pretrained is not None:
+            targets.append(pretrained)
+        for sub in targets:
+            for m in sub.modules():
+                if isinstance(m, _BatchNorm):
+                    m.eval()
+
     def _step(
         self, batch: Dict, prefix: str
     ) -> torch.Tensor:

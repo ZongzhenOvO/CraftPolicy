@@ -22,7 +22,6 @@ import hydra._internal.instantiate._instantiate2
 from lightning.pytorch.utilities import rank_zero_only
 from mmcv import Config
 from mmcv.models.builder import build_model
-from mmcv.utils import load_checkpoint as mmcv_load_checkpoint
 
 from rift.ego.b2d.utils.config_utils import override_cfg
 from rift.ego.fine_tuner.training_builder import TrainingEngine, build_training_engine
@@ -292,14 +291,16 @@ class FineTuner(ABC):
                 color='green'
             )
         elif pretrained_path.suffix == '.pth':
-            mmcv_load_checkpoint(
-                self.pretrained_actor_model,
-                pretrained_path.as_posix(),
-                map_location='cpu',
-                strict=False,
-                logger=self.logger,
+            # load manually: mmcv's loader expects a logger exposing ``warning``
+            ckpt = torch.load(pretrained_path.as_posix(), map_location='cpu')
+            state_dict = ckpt.get('state_dict', ckpt) if isinstance(ckpt, dict) else ckpt
+            state_dict = {k: v for k, v in state_dict.items() if isinstance(v, torch.Tensor)}
+            missing, unexpected = self.pretrained_actor_model.load_state_dict(state_dict, strict=False)
+            self.logger.log(
+                f'>> Loaded pretrained actor weights from .pth for KL term, '
+                f'missing={len(missing)}, unexpected={len(unexpected)}',
+                color='green',
             )
-            self.logger.log('>> Loaded pretrained actor weights from .pth for KL term.', 'green')
         else:
             self.logger.log(f'>> Unsupported pretrained checkpoint format: {pretrained_path}', 'red')
             return
@@ -411,14 +412,27 @@ class FineTuner(ABC):
             self._ema_update_pretrained_actor(model)
             self.logger.log('>> Successfully loaded fine-tuning checkpoint (.ckpt) into training model.', 'green')
         elif ckpt_path.suffix == '.pth':
-            mmcv_load_checkpoint(
-                model.actor,
-                ckpt_path.as_posix(),
-                map_location='cpu',
-                strict=True,
-                logger=self.logger,
+            # load manually with strict=False: the pretrained .pth predates the
+            # plan-mode selection head, which is built eagerly when fine_tuning
+            # is on and is meant to keep its init. mmcv's loader also expects a
+            # logger exposing ``warning``, which rift.util.logger.Logger lacks.
+            ckpt = torch.load(ckpt_path.as_posix(), map_location='cpu')
+            state_dict = ckpt.get('state_dict', ckpt) if isinstance(ckpt, dict) else ckpt
+            state_dict = {
+                re.sub(r'^module\.', '', k): v
+                for k, v in state_dict.items()
+                if isinstance(v, torch.Tensor)
+            }
+            missing, unexpected = model.actor.load_state_dict(state_dict, strict=False)
+            self.logger.log(
+                f'>> Loaded pretrained weights (.pth) into training model, '
+                f'missing={len(missing)}, unexpected={len(unexpected)}',
+                color='green',
             )
-            self.logger.log('>> Successfully loaded pretrained weights (.pth) into training model.', 'green')
+            for key in missing:
+                self.logger.log(f'>>   missing key (kept at init): {key}', 'yellow')
+            for key in unexpected:
+                self.logger.log(f'>>   unexpected key (ignored): {key}', 'yellow')
         else:
             self.logger.log(f'>> Unsupported checkpoint format: {self.checkpoint}', 'red')
 

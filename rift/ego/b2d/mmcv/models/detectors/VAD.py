@@ -51,6 +51,12 @@ class VAD(MVXTwoStageDetector):
         self.fut_ts = fut_ts
         self.fut_mode = fut_mode
         self.valid_fut_ts = pts_bbox_head['valid_fut_ts']
+        # RL fine-tuning: the flag lives inside the head config so that the
+        # ego yaml only needs ``model.pts_bbox_head.fine_tuning`` overrides.
+        self.fine_tuning = bool(pts_bbox_head.get('fine_tuning', False))
+        # set to True by the rollout agent while collecting data: sample the
+        # planning mode there, but stay deterministic (argmax) during eval.
+        self.fine_tuning_collect = False
         self.prev_frame_num = prev_frame_num
         self.prev_frame_infos = []
 
@@ -152,16 +158,25 @@ class VAD(MVXTwoStageDetector):
         dummy_metas = None
         return self.forward_test(img=img, img_metas=[[dummy_metas]])
 
-    def forward(self, inputs,return_loss=True,rescale=False):
+    def forward(self, inputs=None, return_loss=True, rescale=False, **kwargs):
         """Calls either forward_train or forward_test depending on whether
         return_loss=True.
-        Note this setting will change the expected inputs. When
-        `return_loss=True`, img and img_metas are single-nested (i.e.
-        torch.Tensor and list[dict]), and when `resturn_loss=False`, img and
-        img_metas should be double nested (i.e.  list[torch.Tensor],
-        list[list[dict]]), with the outer list indicating test time
-        augmentations.
+
+        The signature also accepts keyword inputs so that the fine-tuning
+        container can call ``self.actor(**cur_feature)`` directly. When the
+        fine-tuning flag is enabled the model returns per-sample planning
+        results (mode logits + candidate trajectories) instead of losses.
         """
+        if inputs is None:
+            inputs = {}
+        if kwargs:
+            inputs = dict(inputs, **kwargs)
+        else:
+            inputs = dict(inputs)
+
+        if self.fine_tuning and return_loss:
+            return self.forward_fine_tuning(**inputs)
+
         if return_loss:
             losses = self.forward_train(**inputs)
             loss, log_vars = self._parse_losses(losses)
@@ -169,8 +184,42 @@ class VAD(MVXTwoStageDetector):
                 loss=loss, log_vars=log_vars, num_samples=len(inputs['img_metas']))
             return outputs
         else:
-            outputs = self.forward_test(**inputs,rescale=rescale)            
+            outputs = self.forward_test(**inputs,rescale=rescale)
             return outputs
+
+    def forward_fine_tuning(self, **data):
+        """Fine-tuning forward used by the RL trainers.
+
+        Only the visual backbone runs without gradients; the planning head keeps
+        its graph so that the mode-selection logits can be optimised.
+        """
+        img_metas = data.pop('img_metas', None)
+        img = data.pop('img', None)
+        ego_fut_cmd = data.get('ego_fut_cmd')
+        if img is None:
+            raise ValueError('forward_fine_tuning requires `img`.')
+        # The offline collate follows the agent's inference batch layout: one
+        # outer element per GPU with the stacked tensors/lists inside it.
+        if isinstance(img, (list, tuple)) and len(img) == 1:
+            img = img[0]
+        if isinstance(img_metas, (list, tuple)) and len(img_metas) == 1:
+            if isinstance(img_metas[0], (list, tuple)):
+                img_metas = img_metas[0]
+        if isinstance(ego_fut_cmd, (list, tuple)) and len(ego_fut_cmd) == 1:
+            ego_fut_cmd = ego_fut_cmd[0]
+        with torch.no_grad():
+            img_feats = self.extract_feat(img=img, img_metas=img_metas)
+        outs = self.pts_bbox_head(
+            img_feats, img_metas, prev_bev=None,
+            ego_his_trajs=data.get('ego_his_trajs'),
+            ego_lcf_feat=data.get('ego_lcf_feat'))
+        return self.pts_bbox_head.fine_tuning_plan(
+            outs, ego_fut_cmd,
+            deterministic=self.training,
+            # keep the per-sample results on the policy device: the frozen
+            # teacher copy runs in eval mode, so `not self.training` would
+            # push its outputs to CPU mid-step and break the loss math.
+            to_cpu=False)
     
     def obtain_history_bev(self, imgs_queue, img_metas_list):
         """Obtain history BEV features iteratively. To save GPU memory, gradients are not calculated.
@@ -415,6 +464,15 @@ class VAD(MVXTwoStageDetector):
                                   ego_his_trajs=ego_his_trajs, ego_lcf_feat=ego_lcf_feat)
         bbox_list = self.pts_bbox_head.get_bboxes(outs, img_metas, rescale=rescale)
 
+        # RL fine-tuning: sample a planning mode during rollout collection,
+        # but take the most likely mode when the policy is being evaluated.
+        plan_results = None
+        if self.fine_tuning:
+            plan_results = self.pts_bbox_head.fine_tuning_plan(
+                outs, ego_fut_cmd,
+                deterministic=not bool(self.fine_tuning_collect),
+                to_cpu=True)
+
         bbox_results = []
         for i, (bboxes, scores, labels, trajs, map_bboxes, \
                 map_scores, map_labels, map_pts) in enumerate(bbox_list):
@@ -424,6 +482,8 @@ class VAD(MVXTwoStageDetector):
             bbox_result.update(map_bbox_result)
             bbox_result['ego_fut_preds'] = outs['ego_fut_preds'][i].cpu()
             bbox_result['ego_fut_cmd'] = ego_fut_cmd.cpu()
+            if plan_results is not None:
+                bbox_result.update(plan_results[i])
             bbox_results.append(bbox_result)
 
         metric_dict = None

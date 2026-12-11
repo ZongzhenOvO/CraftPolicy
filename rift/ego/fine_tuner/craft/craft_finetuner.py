@@ -32,6 +32,13 @@ class CraftContainer(nn.Module):
         super().train(mode)
         if self.pretrained_actor is not None:
             self.pretrained_actor.eval()
+        # Keep the frozen backbone's BatchNorm running statistics fixed while the
+        # actor is in train mode. ``requires_grad=False`` alone does NOT stop the
+        # running_mean/var buffers from being updated, which corrupts the visual
+        # backbone's statistics and degrades the fine-tuned policy.
+        for m in self.actor.modules():
+            if isinstance(m, (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d, nn.SyncBatchNorm)):
+                m.eval()
         return self
 
     def forward(self, cur_feature):

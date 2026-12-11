@@ -146,6 +146,11 @@ class VADHead(DETRHead):
                  query_use_fix_pad=None,
                  ego_lcf_feat_idx=None,
                  valid_fut_ts=6,
+                 fine_tuning=False,
+                 plan_mode_num=None,
+                 plan_temperature=1.0,
+                 plan_scale_min=0.75,
+                 plan_scale_max=1.25,
                  **kwargs):
 
         self.bev_h = bev_h
@@ -170,6 +175,18 @@ class VADHead(DETRHead):
         self.query_use_fix_pad = query_use_fix_pad
         self.ego_lcf_feat_idx = ego_lcf_feat_idx
         self.valid_fut_ts = valid_fut_ts
+
+        # ---- RL fine-tuning (post-training) related config ----
+        self.fine_tuning = bool(fine_tuning)
+        self.plan_mode_num = int(plan_mode_num) if plan_mode_num is not None else int(self.ego_fut_mode)
+        self.plan_temperature = float(plan_temperature)
+        self._plan_scales = list(
+            np.linspace(float(plan_scale_min), float(plan_scale_max), self.plan_mode_num))
+        # make sure one candidate reproduces the base policy exactly
+        _snap = int(np.argmin(np.abs(np.asarray(self._plan_scales) - 1.0)))
+        self._plan_scales[_snap] = 1.0
+        # built lazily so that the pretrained checkpoint can be loaded with strict=False
+        self.plan_mode_logit = None
 
         if loss_traj_cls['use_sigmoid'] == True:
             self.traj_num_cls = 1
@@ -423,6 +440,11 @@ class VADHead(DETRHead):
             ego_fut_decoder.append(nn.ReLU())
         ego_fut_decoder.append(Linear(ego_fut_dec_in_dim, self.ego_fut_mode*self.fut_ts*2))
         self.ego_fut_decoder = nn.Sequential(*ego_fut_decoder)
+
+        if self.fine_tuning:
+            # build eagerly: ``freeze_parameters`` unfreezes modules by name, so
+            # the selection head must exist before the trainers walk the params.
+            self._build_plan_mode_logit(ego_fut_dec_in_dim)
 
         self.agent_fus_mlp = nn.Sequential(
             nn.Linear(self.fut_mode*2*self.embed_dims, self.embed_dims, bias=True),
@@ -811,7 +833,132 @@ class VADHead(DETRHead):
             'ego_fut_preds': outputs_ego_trajs,
         }
 
+        if self.fine_tuning:
+            # pooled planning feature used by the critic and the mode-selection head
+            outs['critic_feature'] = ego_feats.reshape(ego_feats.shape[0], -1)
+
         return outs
+
+    # ------------------------------------------------------------------
+    # RL fine-tuning (post-training) helpers
+    # ------------------------------------------------------------------
+    def _build_plan_mode_logit(self, feat_dim):
+        """Lazily build the discrete mode-selection head.
+
+        The head is created on first use so that the original checkpoint can be
+        loaded without the extra parameters (``strict=False``). Weights start at
+        zero and the bias of the mode whose scale is 1.0 gets a positive margin,
+        so that sampling stays close to the base policy right after loading.
+        """
+        if self.plan_mode_logit is None or self.plan_mode_logit.in_features != feat_dim:
+            self.plan_mode_logit = nn.Linear(feat_dim, self.plan_mode_num)
+            nn.init.zeros_(self.plan_mode_logit.weight)
+            nn.init.zeros_(self.plan_mode_logit.bias)
+            with torch.no_grad():
+                ref = int(np.argmin(np.abs(np.asarray(self._plan_scales) - 1.0)))
+                self.plan_mode_logit.bias[ref] = 3.0
+            # keep dtype/device aligned with the planning feature
+            ref_param = next(self.ego_fut_decoder.parameters())
+            self.plan_mode_logit = self.plan_mode_logit.to(
+                device=ref_param.device, dtype=ref_param.dtype)
+        return self.plan_mode_logit
+
+    def _time_scale_candidates(self, traj, scales):
+        """Build K time-warped variants that share the same spatial path and endpoint.
+
+        The ego has a fixed planning horizon ``T``, so a "faster" candidate cannot
+        simply travel further; instead the progress along the path is warped in
+        time (``p ** (1 / scale)``). ``scale > 1`` front-loads the progress
+        (aggressive start), ``scale < 1`` back-loads it (conservative start),
+        and ``scale == 1`` reproduces the base trajectory. Both endpoints are
+        preserved, so no candidate leaves the reference path.
+
+        Args:
+            traj (Tensor): [B, T, 2] cumulative ego trajectory of the current command.
+            scales (Sequence[float]): positive speed multipliers.
+        Returns:
+            Tensor: [B, K, T, 2] candidate trajectories.
+        """
+        B, T, _ = traj.shape
+        device, dtype = traj.device, traj.dtype
+        origin = torch.zeros(B, 1, 2, device=device, dtype=dtype)
+        full = torch.cat([origin, traj], dim=1)  # [B, T + 1, 2]
+        prog = torch.arange(T + 1, device=device, dtype=dtype) / float(T)  # [0, 1]
+
+        candidates = []
+        for scale in scales:
+            gamma = 1.0 / max(float(scale), 1e-6)
+            warped = torch.clamp(prog, 0.0, 1.0).pow(gamma)
+            pos = warped * T
+            lo = torch.clamp(pos.floor().long(), 0, T - 1)
+            hi = lo + 1
+            w = (pos - lo.to(dtype)).unsqueeze(-1)
+            point = full[:, lo] * (1.0 - w) + full[:, hi] * w
+            candidates.append(point[:, 1:])
+        return torch.stack(candidates, dim=1)
+
+    def _resolve_cmd_idx(self, ego_fut_cmd, batch_size, num_cmd, device):
+        """Turn ``ego_fut_cmd`` into a [B] long tensor of command indices."""
+        if ego_fut_cmd is None:
+            return torch.zeros(batch_size, dtype=torch.long, device=device)
+        cmd = ego_fut_cmd if torch.is_tensor(ego_fut_cmd) else torch.as_tensor(
+            np.asarray(ego_fut_cmd))
+        cmd = cmd.to(device)
+        if cmd.dim() >= 2:
+            if cmd.shape[-1] == num_cmd:
+                return cmd.reshape(-1, num_cmd).argmax(dim=-1).long()
+            return cmd.reshape(batch_size, -1).argmax(dim=-1).long()
+        flat = cmd.reshape(-1)
+        if flat.numel() == num_cmd and batch_size == 1:
+            return flat.argmax().reshape(1).long()
+        if flat.numel() == batch_size:
+            return flat.long().clamp(0, num_cmd - 1)
+        return flat.reshape(batch_size, -1).argmax(dim=-1).long()
+
+    def fine_tuning_plan(self, outs, ego_fut_cmd=None, deterministic=True, to_cpu=False):
+        """Select (or sample) one planning mode for RL post-training.
+
+        Returns a list of per-sample dicts with the same keys the SparseDrive
+        fine-tuning stack expects: ``planning_logits``, ``planning_trajectories``,
+        ``final_planning``, ``final_log_prob``, ``final_mode`` and ``critic_feature``.
+        """
+        ego_fut_preds = outs['ego_fut_preds']  # [B, num_cmd, fut_ts, 2] deltas
+        feat = outs['critic_feature']  # [B, D]
+        B, num_cmd, T, _ = ego_fut_preds.shape
+        cmd_idx = self._resolve_cmd_idx(ego_fut_cmd, B, num_cmd, ego_fut_preds.device)
+        logit_head = self._build_plan_mode_logit(feat.shape[-1])
+        logits = logit_head(feat)  # [B, K]
+
+        base = ego_fut_preds.gather(
+            1, cmd_idx.view(-1, 1, 1, 1).expand(B, 1, T, 2)).squeeze(1)
+        base = base.cumsum(dim=-2)  # [B, T, 2]
+        candidates = self._time_scale_candidates(base, self._plan_scales)  # [B, K, T, 2]
+
+        scaled_logits = logits / max(self.plan_temperature, 1e-6)
+        if deterministic:
+            mode_idx = scaled_logits.argmax(dim=-1)
+            log_prob = torch.log_softmax(scaled_logits, dim=-1).gather(
+                -1, mode_idx.view(-1, 1)).squeeze(-1)
+        else:
+            dist = torch.distributions.Categorical(logits=scaled_logits)
+            mode_idx = dist.sample()
+            log_prob = dist.log_prob(mode_idx)
+
+        results = []
+        for i in range(B):
+            item = {
+                'planning_logits': logits[i],
+                'planning_trajectories': candidates[i].detach(),
+                'final_planning': candidates[i, mode_idx[i]].detach(),
+                'final_log_prob': log_prob[i].reshape(1),
+                'final_mode': torch.stack((cmd_idx[i], mode_idx[i])).long(),
+                'critic_feature': feat[i].detach(),
+            }
+            if to_cpu:
+                item = {k: (v.detach().cpu() if torch.is_tensor(v) else v)
+                        for k, v in item.items()}
+            results.append(item)
+        return results
 
     def map_transform_box(self, pts, y_first=False):
         """

@@ -4,12 +4,35 @@
 #  Modified by Zhiqi Li
 # ---------------------------------------------
 
+import math
+
 import torch
 from torch.cuda.amp import custom_bwd, custom_fwd
 from torch.autograd.function import Function, once_differentiable
 from mmcv.utils import ext_loader
 ext_module = ext_loader.load_ext(
     '_ext', ['ms_deform_attn_backward', 'ms_deform_attn_forward'])
+
+
+def _resolve_im2col_step(value, im2col_step):
+    """Pick an im2col step that actually divides the runtime batch.
+
+    The CUDA op clamps the step to ``min(batch, im2col_step)`` and then asserts
+    ``batch % step == 0``. Offline fine-tuning batches (bs * num_cams, e.g. 144)
+    usually do not divide the configured step (64), so fall back to the largest
+    common divisor instead of crashing.
+    """
+    batch = int(value.shape[0])
+    if batch <= 0:
+        return im2col_step
+    step = min(batch, int(im2col_step))
+    if step <= 0:
+        return 1
+    if batch % step != 0:
+        step = math.gcd(batch, step)
+    return step
+
+
 
 
 class MultiScaleDeformableAttnFunction_fp16(Function):
@@ -38,6 +61,7 @@ class MultiScaleDeformableAttnFunction_fp16(Function):
         Returns:
             Tensor: has shape (bs, num_queries, embed_dims)
         """
+        im2col_step = _resolve_im2col_step(value, im2col_step)
         ctx.im2col_step = im2col_step
         output = ext_module.ms_deform_attn_forward(
             value,
@@ -114,6 +138,7 @@ class MultiScaleDeformableAttnFunction_fp32(Function):
             Tensor: has shape (bs, num_queries, embed_dims)
         """
 
+        im2col_step = _resolve_im2col_step(value, im2col_step)
         ctx.im2col_step = im2col_step
         output = ext_module.ms_deform_attn_forward(
             value,
