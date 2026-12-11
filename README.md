@@ -38,7 +38,7 @@ If you find this repository useful, please consider giving it a star.
 
 ## VAD B2D experiments
 
-[VAD post-training and closed-loop evaluation](experiments/vad_b2d/README.md) covers the pretrained baseline, PPO, CRAFT, and GRPO. The archive includes route-level results, run configurations, evaluation caveats, and version tags.
+[VAD reproduction guide (中文)](docs/vad_b2d_reproduction.md) walks through pretrained evaluation, post-training with PPO, CRAFT, or GRPO, and evaluation of a specific checkpoint. [Historical results and run configurations](experiments/vad_b2d/README.md) are available with the VAD release.
 
 ## :calendar: TODO List
 
