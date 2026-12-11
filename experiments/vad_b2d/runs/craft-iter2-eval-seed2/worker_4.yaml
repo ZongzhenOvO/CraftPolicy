@@ -1,0 +1,199 @@
+base_config:
+  output_dir: log
+  exp_name: ''
+  pretrain_exp_name: ''
+  mode: eval
+  ROOT_DIR: .
+  num_scenario: 1
+  routes: routes/bench2drive220_4.xml
+  route_name: bench2drive220
+  train_route_name: ''
+  train_repetitions: 1
+  eval_runs: 1
+  seed: 2
+  pretrain_seed: 0
+  threads: 4
+  worker_id: 4
+  restart_episode: 160
+  cbv_recog: rule
+  ego_cfg: vad.yaml
+  pretrain_ego: pdm_lite
+  pretrain_cbv: autopilot
+  use_ego_pre_ckpt: false
+  use_cbv_pre_ckpt: false
+  cbv_cfg: scenario.yaml
+  collect_data_cfg: collect_data.yaml
+  ego_fine_tuner: craft
+  spectator: false
+  save_eval_result: true
+  record_video: false
+  resume: true
+  frame_skip: 1
+  host: localhost
+  base_port: 30000
+  base_tm_port: 60000
+  frame_rate: 10.0
+  timeout: 300.0
+  render: true
+  port: 31050
+  tm_port: 61050
+  unknown: []
+ego_config:
+  policy_name: vad
+  policy_type: e2e
+  model_type: ego
+  results_folder_path: ''
+  obs_type: ego_e2e_obs
+  ego_obs_dim: None
+  ego_action_dim: 3
+  save_freq: 10
+  buffer_capacity: 10000
+  temperature: 0.8
+  batch_size: 24
+  data_keys:
+  - ego_action
+  - ego_obs
+  - ego_next_obs
+  - ego_reward
+  - ego_terminated
+  - ego_done
+  config_path: rift/ego/b2d/adzoo/vad/configs/VAD/VAD_base_e2e_b2d.py
+  ckpt_path: rift/ego/b2d/ckpt/vad/vad_b2d_base.pth
+  model_path: rift/ego/model_ckpt/vad
+  fine_tuner:
+    ppo:
+      ft_config_path: config
+      ft_config_name: ppo_training.yaml
+      real_reward_model: carl
+      sim_reward_model: none
+      use_kl_term: true
+      hidden_dim:
+      - 256
+      - 256
+      state_dim: 512
+      action_dim: 3
+      trainable_layers:
+      - 'actor.pts_bbox_head.plan_mode_logit::'
+      - 'critic.net::'
+      extra_ego_keys:
+      - ego_action_log_prob
+      - ego_action_mode
+      override_params:
+        model.pts_bbox_head.fine_tuning: true
+        model.pts_bbox_head.plan_temperature: 0.8
+      feature_decoder_type: compressed_image
+    reinforce_plus:
+      ft_config_path: config
+      ft_config_name: reinforce_plus_training.yaml
+      real_reward_model: carl
+      sim_reward_model: none
+      use_kl_term: true
+      hidden_dim:
+      - 256
+      - 256
+      state_dim: 512
+      action_dim: 3
+      trainable_layers:
+      - 'actor.pts_bbox_head.plan_mode_logit::'
+      extra_ego_keys:
+      - ego_action_log_prob
+      - ego_action_mode
+      override_params:
+        model.pts_bbox_head.fine_tuning: true
+        model.pts_bbox_head.plan_temperature: 0.8
+      feature_decoder_type: compressed_image
+    craft:
+      ft_config_path: config
+      ft_config_name: craft_training.yaml
+      real_reward_model: corrective
+      sim_reward_model: carl
+      use_kl_term: true
+      hidden_dim:
+      - 256
+      - 256
+      state_dim: 512
+      action_dim: 3
+      trainable_layers:
+      - 'actor.pts_bbox_head.plan_mode_logit::'
+      extra_ego_keys:
+      - ego_action_log_prob
+      - ego_action_mode
+      override_params:
+        model.pts_bbox_head.fine_tuning: true
+        model.pts_bbox_head.plan_temperature: 0.8
+      feature_decoder_type: compressed_image
+    grpo:
+      ft_config_path: config
+      ft_config_name: grpo_training.yaml
+      real_reward_model: none
+      sim_reward_model: carl
+      use_kl_term: true
+      hidden_dim:
+      - 256
+      - 256
+      state_dim: 512
+      action_dim: 3
+      trainable_layers:
+      - 'actor.pts_bbox_head.plan_mode_logit::'
+      extra_ego_keys:
+      - ego_action_log_prob
+      - ego_action_mode
+      override_params:
+        model.pts_bbox_head.fine_tuning: true
+        model.pts_bbox_head.plan_temperature: 0.8
+      feature_decoder_type: compressed_image
+  desired_speed: 8
+  cbv_policy_name: scenario
+cbv_config:
+  policy_name: scenario
+  policy_type: scenario
+  obs_type: cbv_no_obs
+  buffer_capacity: 4096
+  save_freq: 50
+  gamma: 0.98
+  ego_policy: vad
+  ego_obs_type: ego_e2e_obs
+  need_video_render: false
+  desired_speed: 8
+cbv_recog_config:
+  type: rule
+  train:
+    spawn_radius: 50
+    traffic_intensity: 0.6
+    activate_radius: 150
+    coord_interval: 60
+    search_radius: 60
+    max_interaction_fov: 150
+    max_interaction_dis: 90
+    min_interaction_dis_diff: 60
+    max_route_len: 400
+    max_ego_route_len: 80
+    max_agent_num: 3
+    down_sample_step: 4
+  eval:
+    spawn_radius: 50
+    traffic_intensity: 0.6
+    activate_radius: 150
+    coord_interval: 60
+    search_radius: 60
+    max_interaction_fov: 150
+    max_interaction_dis: 90
+    min_interaction_dis_diff: 20
+    max_route_len: 400
+    max_ego_route_len: 50
+    max_agent_num: 2
+    down_sample_step: 4
+  desired_speed: 8
+collect_data_config:
+  data_path: data/rollout_data
+  buffer_capacity: 4096
+  ego_obs_type: ego_normal_obs
+  require_extra_data: false
+  search_radius: 60
+  acc_range:
+  - -3.0
+  - 3.0
+  steer_range:
+  - -0.3
+  - 0.3
+  ego_policy_type: e2e

@@ -36,6 +36,10 @@ If you find this repository useful, please consider giving it a star.
 - **`2026-05-07`** Our paper is available on [arXiv](https://arxiv.org/abs/2605.04470)📄!
 - **`2026-05-06`** Explore our project page, now live [here](https://currychen77.github.io/CRAFT)🔗!
 
+## VAD B2D experiments
+
+[VAD post-training and closed-loop evaluation](experiments/vad_b2d/README.md) covers the pretrained baseline, PPO, CRAFT, and GRPO. The archive includes route-level results, run configurations, evaluation caveats, and version tags.
+
 ## :calendar: TODO List
 
 - [x] Training & Eval Pipeline

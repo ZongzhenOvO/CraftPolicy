@@ -1,0 +1,77 @@
+wandb:
+  dir: ${output_dir}
+  mode: offline
+  project: PlanSynth
+  group: train_ego-${name}
+  log_model: false
+  resume: false
+lightning:
+  distributed_training:
+    equal_variance_scaling_strategy: true
+  trainer:
+    checkpoint:
+      save_top_k: 1
+      monitor: loss/train_loss
+      mode: min
+    early_stopping:
+      monitor: loss/train_loss
+      mode: min
+      patience: 5
+    params:
+      max_epochs: ${custom_trainer.params.epochs}
+      limit_train_batches: null
+      limit_val_batches: 0
+      limit_test_batches: null
+      devices: 2
+      accelerator: gpu
+      precision: 32
+      num_sanity_val_steps: 0
+      fast_dev_run: false
+      gradient_clip_val: 0.5
+      gradient_clip_algorithm: norm
+      sync_batchnorm: true
+      strategy: ddp
+datamodule:
+  type: ego-craft
+  train_batch_size: 24
+  val_batch_size: 24
+  shuffle: true
+  num_workers: 0
+  pin_memory: true
+  persistent_workers: false
+  mm_config_path: rift/ego/b2d/adzoo/vad/configs/VAD/VAD_base_e2e_b2d.py
+  decode_workers: 8
+  feature_decoder_type: compressed_image
+  corrective_gamma: 0.8
+  fwd_sim:
+    name: trajectory_tracker
+    reward_model: carl
+    group_norm_type: standard
+    virtual_time_step: 0.1
+    infer_interval: 5
+    rollout_horizon: 20
+    chunk_size: 500
+    others_rollout: decay
+custom_trainer:
+  _target_: rift.ego.fine_tuner.craft.craft_trainer.LightningTrainer
+  params:
+    use_kl_term: true
+    pretrained_ema_decay: 0.99
+    temperature: 0.8
+    frame_rate: 10.0
+    epochs: 4
+    warmup_epochs: 0
+    lr: 9.525000000000001e-05
+    min_lr: 9.05e-05
+    weight_decay: 1.0e-05
+    craft:
+      counterfactual_weight: 1.0
+      policy_grad_weight: 0.5
+      distill_weight: 0.5
+      kl_loss_weight: 0.1
+      clip_eps: 0.2
+      clip_c: 2.0
+  trainable_layers:
+  - 'actor.pts_bbox_head.plan_mode_logit::'
+output_dir: log/train_ego/vad-scenario-seed0/bench2drive220x1-craft_finetuner
+name: bench2drive220x1-craft_finetuner
