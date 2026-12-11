@@ -41,7 +41,7 @@ If you find this repository useful, please consider giving it a star.
 - [x] Training & Eval Pipeline
 - [x] Fine-Tuning Support (SparseDriveV2 / HiP-AD / MindDrive)
 - [x] Visualization Utilities
-- [ ] Official fine-tuned checkpoints (Post-Acceptance Release)
+- [x] Official fine-tuned checkpoints (Post-Acceptance Release)
 
 ## :clipboard: Outline
 
