@@ -62,13 +62,14 @@ python3 tools/analyze_eval_result.py \
 ## 版本和回退
 
 - `vad-b2d-v0.1.0` 固定本归档。新增评估使用新 run ID 和版本标签。
-- `vad-b2d-before-v0.1.0` 固定发布前 fork 的 `main`，即 `2ff9ab6c80440fced61d85e0b0fde8cac33c20d0`。
+- `vad-b2d-pre-release-v0.1.0` 固定合并前 fork 的 `main`，即 `2eed26a6284ff78483c5832366ccc7d454fbbf9b`。
+- `vad-b2d-before-v0.1.0` 保留整理发布时最初的基线 `2ff9ab6c80440fced61d85e0b0fde8cac33c20d0`。
 
 在干净 checkout 中拉取标签，再检出发布前版本：
 
 ```bash
 git fetch origin --tags
-git switch --detach vad-b2d-before-v0.1.0
+git switch --detach vad-b2d-pre-release-v0.1.0
 ```
 
 回到本次发布版本时，执行 `git switch --detach vad-b2d-v0.1.0`。如果需要撤销 fork 的 `main` 上的整个发布，从最新 `main` 建回退分支，运行 `git revert -m 1 <发布合并提交>`，再通过 PR 合并回退提交。两个历史版本仍可通过各自标签检出。

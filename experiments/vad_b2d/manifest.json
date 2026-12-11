@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "release_tag": "vad-b2d-v0.1.0",
-  "rollback_tag": "vad-b2d-before-v0.1.0",
+  "rollback_tag": "vad-b2d-pre-release-v0.1.0",
   "upstream_base_commit": "2ff9ab6c80440fced61d85e0b0fde8cac33c20d0",
   "published_code_commit": "f59d6d6af5020250cb0710b3d6074f6b2bc594a7",
   "historical_run_code_commit": null,
@@ -673,5 +673,6 @@
         "success_rate_percent": 15.0
       }
     }
-  }
+  },
+  "pre_release_main_commit": "2eed26a6284ff78483c5832366ccc7d454fbbf9b"
 }
