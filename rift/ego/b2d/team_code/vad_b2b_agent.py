@@ -23,6 +23,11 @@ from mmcv.core.bbox import get_box_type
 from pyquaternion import Quaternion
 
 from rift.ego.b2d.utils import autonomous_agent
+from rift.ego.b2d.utils.compressed_feature import pack_feature_for_storage
+from rift.ego.forward_simulation.utils.adv_utils import (
+    get_advantage_info,
+    rotate_local_traj_by_angle,
+)
 
 
 def get_entry_point():
@@ -36,9 +41,28 @@ class VadAgent(autonomous_agent.AutonomousAgent):
         self.logger = logger
         self.mode = mode
         self.frame_rate = CarlaDataProvider.get_frame_rate()
-        
+
+        # ---- compressed feature storage (for offline RL fine-tuning) ----
+        self.camera_order = [
+            'CAM_FRONT',
+            'CAM_FRONT_LEFT',
+            'CAM_FRONT_RIGHT',
+            'CAM_BACK',
+            'CAM_BACK_LEFT',
+            'CAM_BACK_RIGHT',
+        ]
+        self.jpeg_quality = int(getattr(cfg, 'storage_jpeg_quality', 20))
+        self.compression_meta = {
+            'format': 'jpg',
+            'quality': self.jpeg_quality,
+            'dtype': 'uint8',
+        }
         # init the shared model
         self.model = model
+
+        # sample the planning mode while collecting, act deterministically on eval
+        if getattr(self.model, 'fine_tuning', False):
+            self.model.fine_tuning_collect = (mode == 'collect_data')
 
         self.inference_only_pipeline = []
         for inference_only_pipeline in cfg.inference_only_pipeline:
@@ -243,10 +267,12 @@ class VadAgent(autonomous_agent.AutonomousAgent):
         self.step += 1
         encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 20]
         imgs = {}
-        for cam in ['CAM_FRONT','CAM_FRONT_LEFT','CAM_FRONT_RIGHT','CAM_BACK','CAM_BACK_LEFT','CAM_BACK_RIGHT']:
+        encoded_imgs = {}
+        for cam in self.camera_order:
             img = cv2.cvtColor(input_data[cam][1][:, :, :3], cv2.COLOR_BGR2RGB)
-            _, img = cv2.imencode('.jpg', img, encode_param)
-            img = cv2.imdecode(img, cv2.IMREAD_COLOR)
+            _, buf = cv2.imencode('.jpg', img, encode_param)
+            encoded_imgs[cam] = buf.tobytes()
+            img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
             imgs[cam] = img
         if self.save_result:
             bev = cv2.cvtColor(input_data['bev'][1][:, :, :3], cv2.COLOR_BGR2RGB)
@@ -268,6 +294,7 @@ class VadAgent(autonomous_agent.AutonomousAgent):
 
         result = {
                 'imgs': imgs,
+                'encoded_imgs': encoded_imgs,
                 'gps': gps,
                 'pos':pos,
                 'speed': speed,
@@ -296,7 +323,7 @@ class VadAgent(autonomous_agent.AutonomousAgent):
         results['timestamp'] = self.step / self.frame_rate  # remove the fixed 20
         results['box_type_3d'], _ = get_box_type('LiDAR')
   
-        for cam in ['CAM_FRONT','CAM_FRONT_LEFT','CAM_FRONT_RIGHT','CAM_BACK','CAM_BACK_LEFT','CAM_BACK_RIGHT']:
+        for cam in self.camera_order:
             results['lidar2img'].append(self.lidar2img[cam])
             results['lidar2cam'].append(self.lidar2cam[cam])
             results['img'].append(tick_data['imgs'][cam])
@@ -352,6 +379,16 @@ class VadAgent(autonomous_agent.AutonomousAgent):
         results['img_shape'] = stacked_imgs.shape
         results['ori_shape'] = stacked_imgs.shape
         results['pad_shape'] = stacked_imgs.shape
+
+        # pack the raw inputs + compressed images before the inference pipeline
+        encoded_sequence = [tick_data['encoded_imgs'][cam] for cam in self.camera_order]
+        feature_payload = pack_feature_for_storage(
+            results,
+            encoded_sequence,
+            self.camera_order,
+            self.compression_meta,
+        )
+
         results = self.inference_only_pipeline(results)
         
         # collate data
@@ -363,9 +400,14 @@ class VadAgent(autonomous_agent.AutonomousAgent):
 
         # model inference
         output_data_batch = self.model(input_data_batch, return_loss=False, rescale=True)
-        all_out_truck_d1 = output_data_batch[0]['pts_bbox']['ego_fut_preds'].cpu().numpy()
+        pts_bbox = output_data_batch[0]['pts_bbox']
+        all_out_truck_d1 = pts_bbox['ego_fut_preds'].cpu().numpy()
         all_out_truck =  np.cumsum(all_out_truck_d1,axis=1)
-        out_truck = all_out_truck[command]
+        if 'final_planning' in pts_bbox:
+            # RL fine-tuning: follow the sampled planning mode
+            out_truck = pts_bbox['final_planning'].cpu().numpy()
+        else:
+            out_truck = all_out_truck[command]
 
         # trajectory to control 
         steer_traj, throttle_traj, brake_traj, metadata_traj = self.pidcontroller.control_pid(out_truck, tick_data['speed'], local_command_xy)
@@ -397,8 +439,10 @@ class VadAgent(autonomous_agent.AutonomousAgent):
             self.save(tick_data, output_data_batch[0]['pts_bbox'])
         self.prev_control = control
 
-        # store the current action
-        self.action = self.get_action_info(control)
+        # store the current observation / action for offline RL training
+        if 'critic_feature' in pts_bbox:
+            self.obs = self.get_obs_info(feature_payload, pts_bbox)
+        self.action = self.get_action_info(control, pts_bbox)
 
         if len(self.prev_control_cache)==10:
             self.prev_control_cache.pop(0)
@@ -429,9 +473,45 @@ class VadAgent(autonomous_agent.AutonomousAgent):
         del self.model
         torch.cuda.empty_cache()
     
-    def get_action_info(self, control):
+    def get_obs_info(self, feature_payload, decoder_result):
+        obs = {
+            "feature": feature_payload,
+            "critic_feature": decoder_result["critic_feature"],
+            "adv_info": self.get_advantage_info(decoder_result),
+        }
+        return obs
+
+    def get_action_info(self, control, decoder_result=None):
         action = [control.throttle, control.steer, control.brake]
-        action_log_prob = None
-        action_mode = None
+        if decoder_result is not None and 'final_log_prob' in decoder_result:
+            action_log_prob = decoder_result["final_log_prob"].cpu()
+            action_mode = decoder_result["final_mode"].cpu()  # [cmd, mode]
+        else:
+            action_log_prob = None
+            action_mode = None
 
         return action, action_log_prob, action_mode
+
+    def get_advantage_info(self, decoder_result):
+        if self.mode == 'eval':
+            # escape advantage calculation during evaluation
+            return {}
+
+        if self._global_route_planner is None:
+            return {}
+
+        # rotate the trajectory by -90 degree to align with carla coordinate
+        trajectories = rotate_local_traj_by_angle(
+            decoder_result["planning_trajectories"], angle=-torch.pi / 2)
+        logits = decoder_result["planning_logits"]
+        dtype = torch.float32
+
+        advantage_info = {
+            "trajectories": trajectories.to(dtype=dtype, device=torch.device("cpu")),
+            "logits": logits.to(dtype=dtype, device=torch.device("cpu")),
+            "global_route": torch.from_numpy(
+                self._global_route_planner.get_advantage_global_route()),
+        }
+        advantage_info.update(
+            get_advantage_info(self.hero_actor, self._global_route_planner, dtype))
+        return advantage_info

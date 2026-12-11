@@ -118,14 +118,29 @@ def load_actor_weights_from_checkpoint(model, checkpoint_path, logger):
             color="yellow",
         )
     else:
-        mmcv_load_checkpoint(
-            model,
-            checkpoint_path.as_posix(),
-            map_location="cpu",
-            strict=True,
-            logger=logger,
+        # NOTE: fine-tuning may add new modules (e.g. the planning mode head),
+        # which are absent from the released checkpoints -> load non-strictly
+        # and only report the mismatch.
+        try:
+            checkpoint = mmcv_load_checkpoint(
+                None,
+                checkpoint_path.as_posix(),
+                map_location="cpu",
+                strict=False,
+                logger=None,
+            )
+        except Exception:  # pylint: disable=broad-except
+            checkpoint = torch.load(checkpoint_path.as_posix(), map_location="cpu")
+        state_dict = checkpoint.get("state_dict", checkpoint) if isinstance(checkpoint, dict) else checkpoint
+        if not isinstance(state_dict, dict):
+            raise ValueError(f"Unsupported checkpoint format: {checkpoint_path}")
+        state_dict = {k: v for k, v in state_dict.items() if isinstance(v, torch.Tensor)}
+        missing, unexpected = model.load_state_dict(state_dict, strict=False)
+        logger.log(
+            f">> Loaded pretrained weights from {checkpoint_path.name} "
+            f"(missing={len(missing)}, unexpected={len(unexpected)})",
+            color="yellow",
         )
-        logger.log(f">> Loaded pretrained weights from {checkpoint_path.name}", color="yellow")
 
 
 def resolve_module_device(module: Optional[torch.nn.Module], fallback: str = "cpu") -> torch.device:

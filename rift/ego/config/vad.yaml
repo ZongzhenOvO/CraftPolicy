@@ -9,6 +9,92 @@ ego_action_dim: 3
 save_freq: 10
 buffer_capacity: 10000
 
+temperature: &temp 0.8
+batch_size: 24
+
+data_keys:
+ - ego_action
+ - ego_obs
+ - ego_next_obs
+ - ego_reward
+ - ego_terminated
+ - ego_done
+
 config_path: 'rift/ego/b2d/adzoo/vad/configs/VAD/VAD_base_e2e_b2d.py'
 ckpt_path: 'rift/ego/b2d/ckpt/vad/vad_b2d_base.pth'
 model_path: 'rift/ego/model_ckpt/vad'
+
+fine_tuner:
+  ppo:
+    ft_config_path: 'config'
+    ft_config_name: 'ppo_training.yaml'
+    real_reward_model: 'carl'
+    sim_reward_model: 'none'
+    use_kl_term: True
+    hidden_dim: [256, 256]
+    state_dim: 512
+    action_dim: 3
+    trainable_layers:
+    - "actor.pts_bbox_head.plan_mode_logit::"
+    - "critic.net::"   # PPO value network must be trainable, otherwise the critic never learns
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.pts_bbox_head.fine_tuning: True
+      model.pts_bbox_head.plan_temperature: *temp  # temperature for planning-mode sampling
+    feature_decoder_type: compressed_image
+  reinforce_plus:
+    ft_config_path: 'config'
+    ft_config_name: 'reinforce_plus_training.yaml'
+    real_reward_model: 'carl'
+    sim_reward_model: 'none'
+    use_kl_term: True
+    hidden_dim: [256, 256]
+    state_dim: 512
+    action_dim: 3
+    trainable_layers:
+    - "actor.pts_bbox_head.plan_mode_logit::"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.pts_bbox_head.fine_tuning: True
+      model.pts_bbox_head.plan_temperature: *temp  # temperature for planning-mode sampling
+    feature_decoder_type: compressed_image
+  craft:
+    ft_config_path: 'config'
+    ft_config_name: 'craft_training.yaml'
+    real_reward_model: 'corrective'
+    sim_reward_model: 'carl'
+    use_kl_term: True
+    hidden_dim: [256, 256]
+    state_dim: 512
+    action_dim: 3
+    trainable_layers:
+    - "actor.pts_bbox_head.plan_mode_logit::"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.pts_bbox_head.fine_tuning: True
+      model.pts_bbox_head.plan_temperature: *temp  # temperature for planning-mode sampling
+    feature_decoder_type: compressed_image
+  grpo:
+    ft_config_path: 'config'
+    ft_config_name: 'grpo_training.yaml'
+    real_reward_model: 'none'
+    sim_reward_model: 'carl'
+    use_kl_term: True
+    hidden_dim: [256, 256]
+    state_dim: 512
+    action_dim: 3
+    trainable_layers:
+    - "actor.pts_bbox_head.plan_mode_logit::"
+    extra_ego_keys:
+    - ego_action_log_prob
+    - ego_action_mode
+    override_params:
+      model.pts_bbox_head.fine_tuning: True
+      model.pts_bbox_head.plan_temperature: *temp  # temperature for planning-mode sampling
+    feature_decoder_type: compressed_image
